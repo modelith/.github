@@ -66,7 +66,7 @@ A SysML v2 modeling editor for systems engineers, students and researchers. A mo
 
 ## Status
 
-**0.1.0** is the first stable version. **0.2.0** is in release candidates. Next, AI tools such as Claude will be able to read, check and edit your models through MCP, and you will be able to keep projects on a server you run yourself. See the [roadmap](https://github.com/modelith/modelith#roadmap) for details.
+**0.2.0** is the current stable version. The next version, **0.3.0**, can be tried in the [preview](https://modelith.github.io/modelith/preview/). Next, AI tools such as Claude will be able to read, check and edit your models through MCP, and you will be able to keep projects on a server you run yourself. See the [roadmap](https://github.com/modelith/modelith#roadmap) for details.
 
 ## Get involved
 
