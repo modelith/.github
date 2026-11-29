@@ -66,7 +66,7 @@
 
 ## 開発状況
 
-**0.1.0** が最初の正式版です。**0.2.0** は正式版の候補（rc）を出しています。この先は、Claude などの AI が MCP を通じてモデルを読み・確かめ・編集できるようにし、自分で用意したサーバにプロジェクトを置けるようにしていく予定です。詳しくは [ロードマップ](https://github.com/modelith/modelith/blob/dev/README.ja.md#ロードマップ) をご覧ください。
+いまの正式版は **0.2.0** です。次の版の **0.3.0** は、[プレビュー版](https://modelith.github.io/modelith/preview/) で試せます。この先は、Claude などの AI が MCP を通じてモデルを読み・確かめ・編集できるようにし、自分で用意したサーバにプロジェクトを置けるようにしていく予定です。詳しくは [ロードマップ](https://github.com/modelith/modelith/blob/dev/README.ja.md#ロードマップ) をご覧ください。
 
 ## 参加する
 
