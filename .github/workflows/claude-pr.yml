@@ -1,0 +1,144 @@
+name: Claude pull request
+
+# Opens or updates a pull request as a GitHub App (bot), so that a maintainer
+# can approve changes that a Claude Code session pushed under their account.
+#
+# Claude pushes a `claude/*` branch, then a maintainer's credentials start the
+# caller workflow (workflow_dispatch). This workflow:
+#   1. refuses branches outside `claude/` and people without write access,
+#   2. creates the pull request with an App installation token (or updates the
+#      open one for the same branch),
+#   3. records who started it in the body and assigns that person.
+#
+# Callers pass the App's client ID and private key. See docs/claude-pull-requests.md
+# for setting up the App.
+on:
+  workflow_call:
+    inputs:
+      head:
+        description: Branch to open the pull request from. Must start with `claude/`.
+        required: true
+        type: string
+      base:
+        description: Branch to merge into. Empty means the repository's default branch.
+        required: false
+        type: string
+        default: ""
+      title:
+        description: Pull request title (Conventional Commits).
+        required: true
+        type: string
+      body:
+        description: Pull request body (Markdown).
+        required: true
+        type: string
+      draft:
+        description: Open the pull request as a draft.
+        required: false
+        type: boolean
+        default: false
+      client-id:
+        description: Client ID of the GitHub App that opens the pull request.
+        required: true
+        type: string
+    secrets:
+      private-key:
+        description: Private key of the GitHub App.
+        required: true
+    outputs:
+      number:
+        description: Number of the pull request.
+        value: ${{ jobs.open.outputs.number }}
+      url:
+        description: URL of the pull request.
+        value: ${{ jobs.open.outputs.url }}
+
+permissions: {}
+
+jobs:
+  open:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: claude-pr-${{ github.repository }}-${{ inputs.head }}
+      cancel-in-progress: false
+    outputs:
+      number: ${{ steps.pr.outputs.number }}
+      url: ${{ steps.pr.outputs.url }}
+    steps:
+      - name: Check the branch name
+        env:
+          HEAD: ${{ inputs.head }}
+        run: |
+          case "$HEAD" in
+            claude/?*) ;;
+            *) echo "::error::Only claude/* branches can be opened this way (got \"$HEAD\")."; exit 1 ;;
+          esac
+
+      - name: Create an App token
+        id: token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ inputs.client-id }}
+          private-key: ${{ secrets.private-key }}
+          permission-contents: read
+          permission-pull-requests: write
+
+      - name: Check who started the run
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          REPO: ${{ github.repository }}
+          ACTOR: ${{ github.triggering_actor }}
+        run: |
+          permission=$(gh api "repos/$REPO/collaborators/$ACTOR/permission" --jq .permission)
+          case "$permission" in
+            admin|maintain|write) echo "$ACTOR has $permission access." ;;
+            *) echo "::error::$ACTOR needs write access to open a Claude pull request (has \"$permission\")."; exit 1 ;;
+          esac
+
+      - name: Open or update the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          ACTOR: ${{ github.triggering_actor }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          HEAD: ${{ inputs.head }}
+          BASE: ${{ inputs.base }}
+          TITLE: ${{ inputs.title }}
+          BODY: ${{ inputs.body }}
+          DRAFT: ${{ inputs.draft }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/branches/$HEAD" --silent \
+            || { echo "::error::Branch \"$HEAD\" does not exist. Push it first."; exit 1; }
+          if [ -z "$BASE" ]; then
+            BASE=$(gh api "repos/$REPO" --jq .default_branch)
+          fi
+
+          # The login is in backticks so that updating the body does not notify anyone again.
+          footer=$(printf '\n\n---\n<sub>Opened by the Claude pull request workflow for `%s` ([run](%s)).</sub>\n' "$ACTOR" "$RUN_URL")
+          full_body="$BODY$footer"
+
+          existing=$(gh api "repos/$REPO/pulls?state=open&head=$OWNER:$HEAD&per_page=1" --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            jq -n --arg title "$TITLE" --arg body "$full_body" --arg base "$BASE" \
+              '{title: $title, body: $body, base: $base}' \
+              | gh api -X PATCH "repos/$REPO/pulls/$existing" --input - --silent
+            number=$existing
+            echo "Updated #$number."
+          else
+            number=$(jq -n --arg title "$TITLE" --arg body "$full_body" --arg head "$HEAD" --arg base "$BASE" \
+                --argjson draft "$DRAFT" \
+                '{title: $title, body: $body, head: $head, base: $base, draft: $draft}' \
+              | gh api -X POST "repos/$REPO/pulls" --input - --jq .number)
+            echo "Opened #$number."
+            # Best effort: the person who started the run follows the pull request.
+            gh api -X POST "repos/$REPO/issues/$number/assignees" -f "assignees[]=$ACTOR" --silent \
+              || echo "::warning::Could not assign $ACTOR."
+          fi
+          url=$(gh api "repos/$REPO/pulls/$number" --jq .html_url)
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "### [#$number]($url)" >> "$GITHUB_STEP_SUMMARY"
