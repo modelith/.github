@@ -75,6 +75,9 @@ jobs:
       private-key: ${{ secrets.CLAUDE_PR_APP_PRIVATE_KEY }}
 ```
 
+In modelith/.github itself, `claude-pr.yml` is both the reusable workflow and
+the caller: it also runs by `workflow_dispatch`.
+
 Claude starts it with the REST API:
 
 ```sh

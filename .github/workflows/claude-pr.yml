@@ -11,8 +11,33 @@ name: Claude pull request
 #   3. records who started it in the body and assigns that person.
 #
 # Callers pass the App's client ID and private key. See docs/claude-pull-requests.md
-# for setting up the App.
+# for setting up the App. In this repository the same file is also the caller
+# (workflow_dispatch), reading CLAUDE_PR_APP_CLIENT_ID / CLAUDE_PR_APP_PRIVATE_KEY.
 on:
+  workflow_dispatch:
+    inputs:
+      head:
+        description: Branch to open the pull request from (claude/*)
+        required: true
+        type: string
+      base:
+        description: Branch to merge into (empty = default branch)
+        required: false
+        type: string
+        default: ""
+      title:
+        description: Pull request title
+        required: true
+        type: string
+      body:
+        description: Pull request body (Markdown)
+        required: true
+        type: string
+      draft:
+        description: Open as a draft
+        required: false
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       head:
@@ -45,6 +70,9 @@ on:
       private-key:
         description: Private key of the GitHub App.
         required: true
+      CLAUDE_PR_APP_PRIVATE_KEY:
+        description: Not passed by callers. Read only when this file runs by workflow_dispatch in modelith/.github.
+        required: false
     outputs:
       number:
         description: Number of the pull request.
@@ -79,8 +107,8 @@ jobs:
         id: token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ inputs.client-id }}
-          private-key: ${{ secrets.private-key }}
+          client-id: ${{ inputs.client-id || vars.CLAUDE_PR_APP_CLIENT_ID }}
+          private-key: ${{ secrets.private-key || secrets.CLAUDE_PR_APP_PRIVATE_KEY }}
           permission-contents: read
           permission-pull-requests: write
 
