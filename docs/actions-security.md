@@ -37,6 +37,9 @@ request can add a job with the same name as a required check and turn it
 green. Do not reuse the App that opens Claude pull requests, or it could
 pass the checks on its own pull requests.
 
+A judge run that follows a Dependabot pull request only gets Dependabot
+secrets, so store the App's private key as a Dependabot secret too.
+
 Ordinary CI (build, tests, lint) stays on `pull_request`. Reviewers read
 changes to the CI itself.
 
@@ -99,9 +102,9 @@ Each repository's `scripts/check.sh` runs `actionlint` and `zizmor` on
 
 ## Exceptions
 
-| Repository | Workflow | Rule | Why | Remove by |
-| --- | --- | --- | --- | --- |
-| `modelith/plugin-registry` | `registry.yml` | A | The registry check still uses `pull_request_target` until it moves to the two-stage form (B). It checks out the base for code and the pull request only as data, runs no pull request code, and has a read-only token. | When the two-stage check is merged, at the latest 2027-01-31 |
+None. The `pull_request_target` allowance for `modelith/plugin-registry`
+`registry.yml` was removed on 2026-12-09, when that check moved to the
+two-stage form.
 
 ## References
 
