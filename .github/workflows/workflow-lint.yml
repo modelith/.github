@@ -34,6 +34,8 @@ jobs:
           pipx install "zizmor==$ZIZMOR_VERSION"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: actionlint
+        env:
+          SHELLCHECK_OPTS: --severity=warning  # fail on shell warnings and errors, not on style hints
         run: actionlint -color
       - name: zizmor
         env:
