@@ -1,0 +1,16 @@
+name: Lint
+
+# This repository's own workflows go through the same check as every other
+# repository's (docs/actions-security.md, rule H).
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  workflows:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/workflow-lint.yml  # zizmor: ignore[self-repository] test this branch's copy

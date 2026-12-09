@@ -1,0 +1,41 @@
+name: Workflow lint
+
+# Checks a repository's GitHub Actions workflows against the organization's
+# Actions security policy (docs/actions-security.md, rule H):
+#   - actionlint: syntax, expressions, and shell scripts in `run:`.
+#   - zizmor: unsafe patterns (template injection, dangerous triggers,
+#     credentials left in checkouts, broad permissions, unpinned actions).
+#
+# Callers run it on pull requests and pushes. A finding that the policy accepts
+# is silenced next to the line with `# zizmor: ignore[<audit>]` and a reason.
+on:
+  workflow_call:
+
+permissions: {}
+
+env:
+  ACTIONLINT_VERSION: v1.7.12
+  ZIZMOR_VERSION: 1.33.1
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read  # read the workflows
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Fixed versions, installed from source registries (Go modules, PyPI).
+      - name: Install actionlint and zizmor
+        run: |  # zizmor: ignore[adhoc-packages] versions are pinned in env
+          GOBIN="$RUNNER_TEMP/bin" go install "github.com/rhysd/actionlint/cmd/actionlint@$ACTIONLINT_VERSION"
+          pipx install "zizmor==$ZIZMOR_VERSION"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: actionlint
+        run: actionlint -color
+      - name: zizmor
+        env:
+          GH_TOKEN: ${{ github.token }}  # online audits: impostor commits, known-vulnerable actions
+        run: zizmor --no-progress --min-severity low --format github .github/workflows

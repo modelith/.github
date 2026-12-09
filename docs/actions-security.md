@@ -97,8 +97,22 @@ Adding an action to the allowed list needs a pull request to this file.
 
 ### H. Check it automatically
 
-Each repository's `scripts/check.sh` runs `actionlint` and `zizmor` on
-`.github/workflows/`, so CI fails on a broken rule above.
+Every repository with workflows runs the reusable workflow
+[`workflow-lint.yml`](../.github/workflows/workflow-lint.yml) on pull
+requests and pushes to its default branch:
+
+```yaml
+jobs:
+  workflows:
+    permissions:
+      contents: read
+    uses: modelith/.github/.github/workflows/workflow-lint.yml@main
+```
+
+It runs `actionlint` and `zizmor`, so CI fails on a broken rule above. When a
+finding is something this policy accepts (for example the `workflow_run`
+judge stage of rule B), silence it on that line with
+`# zizmor: ignore[<audit>]` and say why.
 
 ## Exceptions
 
