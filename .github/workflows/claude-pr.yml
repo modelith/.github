@@ -8,7 +8,8 @@ name: Claude pull request
 #   1. refuses branches outside `claude/` and people without write access,
 #   2. creates the pull request with an App installation token (or updates the
 #      open one for the same branch),
-#   3. records who started it in the body and assigns that person.
+#   3. records who started it in the body, assigns that person and requests
+#      their review.
 #
 # Callers pass the App's client ID and private key. See docs/claude-pull-requests.md
 # for setting up the App. In this repository the same file is also the caller
@@ -165,6 +166,9 @@ jobs:
             # Best effort: the person who started the run follows the pull request.
             gh api -X POST "repos/$REPO/issues/$number/assignees" -f "assignees[]=$ACTOR" --silent \
               || echo "::warning::Could not assign $ACTOR."
+            # Best effort: ask the same person to review, so the approval request shows up for them.
+            gh api -X POST "repos/$REPO/pulls/$number/requested_reviewers" -f "reviewers[]=$ACTOR" --silent \
+              || echo "::warning::Could not request a review from $ACTOR."
           fi
           url=$(gh api "repos/$REPO/pulls/$number" --jq .html_url)
           echo "number=$number" >> "$GITHUB_OUTPUT"

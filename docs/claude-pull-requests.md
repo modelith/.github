@@ -19,7 +19,7 @@ code owner can approve it.
    opens the pull request with an App installation token. If a pull request
    for the branch is already open, it updates the title, body and base.
 4. The body ends with a line naming who started the run, and that person is
-   assigned. The App can only read code and write pull requests: it never
+   assigned and asked to review. The App can only read code and write pull requests: it never
    pushes.
 
 Starting the workflow by hand from the Actions tab works the same way.
