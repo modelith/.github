@@ -5,7 +5,8 @@ name: Claude pull request
 #
 # Claude pushes a `claude/*` branch, then a maintainer's credentials start the
 # caller workflow (workflow_dispatch). This workflow:
-#   1. refuses branches outside `claude/` and people without write access,
+#   1. refuses branches outside `claude/` and people without write access
+#      (the one exception: `dev` into `main`, for a release candidate),
 #   2. creates the pull request with an App installation token (or updates the
 #      open one for the same branch),
 #   3. records who started it in the body, assigns that person and requests
@@ -18,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       head:
-        description: Branch to open the pull request from (claude/*)
+        description: Branch to open the pull request from (claude/*, or dev into main)
         required: true
         type: string
       base:
@@ -42,7 +43,7 @@ on:
   workflow_call:
     inputs:
       head:
-        description: Branch to open the pull request from. Must start with `claude/`.
+        description: Branch to open the pull request from. Must start with `claude/`, or be `dev` with base `main`.
         required: true
         type: string
       base:
@@ -98,10 +99,14 @@ jobs:
       - name: Check the branch name
         env:
           HEAD: ${{ inputs.head }}
+          BASE: ${{ inputs.base }}
         run: |
-          case "$HEAD" in
-            claude/?*) ;;
-            *) echo "::error::Only claude/* branches can be opened this way (got \"$HEAD\")."; exit 1 ;;
+          # dev into main starts a release candidate (modelith's ADR-0022). Claude cannot
+          # push a branch that main accepts, so the App opens that one pull request from dev.
+          case "$HEAD:$BASE" in
+            claude/?*:*) ;;
+            dev:main) ;;
+            *) echo "::error::Only claude/* branches, or dev into main, can be opened this way (got \"$HEAD\" into \"${BASE:-the default branch}\")."; exit 1 ;;
           esac
 
       - name: Create an App token
