@@ -11,11 +11,13 @@ code owner can approve it.
 
 ## How it works
 
-1. Claude pushes a branch whose name starts with `claude/`. The one other
-   branch the workflow takes is `dev` into `main`, which starts a release
-   candidate in repositories that release from `main` (modelith's ADR-0022).
-   Claude cannot push a branch that `main` accepts there, so that pull request
-   is opened from `dev` itself.
+1. Claude pushes a branch whose name starts with `claude/`. The workflow also
+   takes two pairs without a `claude/` branch, for repositories that release
+   from `main` (modelith's ADR-0022): `dev` into `main`, which starts a release
+   candidate, and `main` into `dev`, which brings `main` back after a merge
+   into it. Claude cannot push a branch that `main` accepts there, and the way
+   back must be a merge commit of `main` itself, so these pull requests are
+   opened from `dev` and `main` directly.
 2. Claude starts the repository's `Claude pull request` workflow
    (`workflow_dispatch`) with the branch, base, title and body.
    GitHub only lets people with write access start it.
